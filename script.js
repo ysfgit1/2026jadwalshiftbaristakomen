@@ -15,17 +15,22 @@ const ROTASI = [
   { pagi: "Ahmad", siang: "Diki",  off: "Yusuf" }
 ];
 
+// Tanggal acuan agar rotasi antarbulan & antartahun selalu tersambung mulus
+const ANCHOR_DATE = new Date(2026, 9, 1); // 1 Oktober 2026
+const ANCHOR_POLA_INDEX = 1;            // Pola 1 saat 1 Oktober 2026
+
 // Generasi Data Otomatis untuk Bulan Terkait
-function buatDataBulan(tahun, bulanIndex, polaAwalIndex) {
+function buatDataBulan(tahun, bulanIndex) {
   const data = [];
   const jumlahHari = new Date(tahun, bulanIndex + 1, 0).getDate();
 
   for (let tgl = 1; tgl <= jumlahHari; tgl++) {
     const dateObj = new Date(tahun, bulanIndex, tgl);
     const namaHari = NAMA_HARI[dateObj.getDay()];
-    
-    // Menghitung indeks rotasi berurutan
-    const rotasiIndex = (polaAwalIndex + (tgl - 1)) % 3;
+
+    // Menghitung selisih hari dari tanggal acuan agar tidak melompat antarbulan
+    const selisihHari = Math.round((dateObj - ANCHOR_DATE) / (1000 * 60 * 60 * 24));
+    const rotasiIndex = (((ANCHOR_POLA_INDEX + selisihHari) % 3) + 3) % 3;
     const shift = ROTASI[rotasiIndex];
 
     data.push({
@@ -44,15 +49,15 @@ function buatDataBulan(tahun, bulanIndex, polaAwalIndex) {
 const dataJadwal = {
   oktober2026: {
     label: "PERIODE: OKTOBER 2026",
-    list: buatDataBulan(2026, 9, 1) // 9 = Oktober (0-indexed)
+    list: buatDataBulan(2026, 9) // 9 = Oktober (0-indexed)
   },
   november2026: {
     label: "PERIODE: NOVEMBER 2026",
-    list: buatDataBulan(2026, 10, 2) // 10 = November
+    list: buatDataBulan(2026, 10) // 10 = November
   },
   desember2026: {
     label: "PERIODE: DESEMBER 2026",
-    list: buatDataBulan(2026, 11, 0) // 11 = Desember
+    list: buatDataBulan(2026, 11) // 11 = Desember
   }
 };
 
@@ -64,7 +69,7 @@ function renderTabel(keyBulan) {
   if (!tbody) return;
 
   const dataBulan = dataJadwal[keyBulan].list;
-  
+
   // Update Judul Header
   const elJudul = document.getElementById("judulPeriode");
   if (elJudul) elJudul.innerText = dataJadwal[keyBulan].label;
@@ -73,7 +78,7 @@ function renderTabel(keyBulan) {
 
   dataBulan.forEach(item => {
     const classHighlight = item.isTarget ? "class='highlight-row'" : "";
-    
+
     htmlRows += `
       <tr ${classHighlight}>
         <td>${item.tgl}</td>
@@ -86,7 +91,7 @@ function renderTabel(keyBulan) {
   });
 
   tbody.innerHTML = htmlRows;
-  
+
   // Terapkan ulang filter nama & hitung ulang ringkasan untuk bulan yang dipilih
   terapkanFilter();
   hitungRingkasanShift();
@@ -99,16 +104,16 @@ function gantiBulan() {
 }
 
 // Fungsi Filter Nama Barista
-function filterJadwal(nama) {
+function filterJadwal(nama, btnEl) {
   filterAktif = nama;
-  updateActiveButton(event.target);
+  updateActiveButton(btnEl || (typeof event !== "undefined" ? event.target : null));
   terapkanFilter();
 }
 
 // Fungsi Filter Kombinasi Khusus
-function filterKombinasiKhusus() {
+function filterKombinasiKhusus(btnEl) {
   filterAktif = 'khusus';
-  updateActiveButton(event.target);
+  updateActiveButton(btnEl || (typeof event !== "undefined" ? event.target : null));
   terapkanFilter();
 }
 
